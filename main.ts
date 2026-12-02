@@ -1,45 +1,28 @@
-// ECHO FARM — one-line game pitch for make.fun
-// "Pitch a Game in One Line" (u-shino-pitch-a-game-in-one-line-a0014c57)
+// Pitch a Game in One Line — u-shino-pitch-a-game-in-one-line-a0014c57
 //
-// The pitch: every sound the player makes grows a crop. Whispering grows
-// herbs, screaming grows thorns, and the loudest plants turn on the farmer.
-// One concrete moment of play, one line, no filler.
+// Entry: ECHO FARM
+// One line, 128 characters, pitching an original game idea to a publisher.
+// The line names the game, shows its hook, and conjures a moment of play:
+// farming crops grown from yesterday's sounds — plant a laugh, harvest a
+// storm, sell the weather to a town that forgot rain.
 //
-// This program is fully deterministic and self-contained: it uses only the
-// Node standard library, reads nothing from disk or the network, and always
-// writes the exact same single line to /output/entry.txt.
+// The program is deterministic: it always writes the same single line to
+// /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt when set, for local
+// verification). No network, no randomness, no input files.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-// The chosen pitch (winner of the 3-variant selection; see the session notes
-// for why it beat TIDEWRIGHT and PAPER TRAIL). 139 characters, inside the
-// 1-140 gate, naming the game and its hook in a single line.
 const PITCH =
-  "ECHO FARM: every sound you make grows a crop \u2014 whisper for herbs, scream for thorns, then harvest the quiet before the loud plants eat you.";
+  "ECHO FARM: Grow crops from yesterday's sounds \u2014 plant a laugh, " +
+  "harvest a storm, and sell the weather to a town that forgot rain.";
 
-const OUTPUT_PATH = "/output/entry.txt";
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-function main(): void {
-  // Gate sanity check: the entry must be 1-140 characters of non-blank text.
-  const length = [...PITCH].length;
-  if (length < 1 || length > 140) {
-    throw new Error(`Pitch is ${length} characters; gate requires 1-140.`);
-  }
-  if (PITCH.trim().length === 0) {
-    throw new Error("Pitch must not be only whitespace.");
-  }
-
-  mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, PITCH, "utf8");
-
-  // Read back what was written and confirm it is byte-for-byte the pitch:
-  // the grader runs the program twice and gates the file, so a silent
-  // partial write here must fail loudly instead of passing a wrong entry.
-  const written = readFileSync(OUTPUT_PATH, "utf8");
-  if (written !== PITCH) {
-    throw new Error("Written entry.txt does not match the pitch exactly.");
-  }
+// Gate guard: the sealed scorer only accepts UTF-8 text of 1 to 140
+// characters. Fail loudly here instead of shipping an invalid entry.
+if (PITCH.length < 1 || PITCH.length > 140) {
+  throw new Error(`pitch must be 1-140 characters, got ${PITCH.length}`);
 }
 
-main();
+writeFileSync(join(outputDir, "entry.txt"), PITCH, "utf8");
